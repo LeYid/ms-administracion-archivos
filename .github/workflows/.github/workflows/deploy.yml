@@ -17,32 +17,21 @@ jobs:
       - name: Construir imagen Docker
         run: docker build -t ms-administracion-archivos:1.0 .
 
+      - name: Desplegar en EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: 44.213.192.132
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            mkdir -p /home/ubuntu/ms-administracion-archivos
+
       - name: Copiar proyecto a EC2
         uses: appleboy/scp-action@v0.1.7
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
+          host: 44.213.192.132
+          username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "Dockerfile,pom.xml,mvnw,.mvn,src"
           target: "/home/ubuntu/ms-administracion-archivos"
           overwrite: true
-
-      - name: Desplegar en EC2
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd /home/ubuntu/ms-administracion-archivos
-            sudo docker build -t ms-administracion-archivos:1.0 .
-            sudo docker stop ms-administracion-archivos || true
-            sudo docker rm ms-administracion-archivos || true
-            sudo docker run -d \
-              --name ms-administracion-archivos \
-              -p 8080:8080 \
-              -v /mnt/efs:/app/efs \
-              -v /home/ubuntu/.aws:/root/.aws:ro \
-              -e AWS_PROFILE=default \
-              -e AWS_REGION=us-east-1 \
-              ms-administracion-archivos:1.0
