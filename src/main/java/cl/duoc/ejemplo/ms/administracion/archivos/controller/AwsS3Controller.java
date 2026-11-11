@@ -40,12 +40,17 @@ public class AwsS3Controller {
 	 * @return Lista de objetos con sus metadatos
 	 */
 	@GetMapping("/{bucket}/objects")
-	public ResponseEntity<List<S3ObjectDto>> listObjects(@PathVariable String bucket) {
+	public ResponseEntity<List<S3ObjectDto>> listObjects(
+                	@PathVariable String bucket,
+             	   	@RequestParam(required = false) String usuarioId,
+                	@RequestParam(required = false) String fecha,
+        	        @RequestParam(required = false) String ticketId) {
 
-		List<S3ObjectDto> dtoList = awsS3Service.listObjects(bucket);
-		return ResponseEntity.ok(dtoList);
+       	 List<S3ObjectDto> dtoList = awsS3Service.listObjects(
+                	        bucket, usuarioId, fecha, ticketId);
+
+        	return ResponseEntity.ok(dtoList);
 	}
-
 	/**
 	 * Descarga un objeto de S3 como array de bytes
 	 * 

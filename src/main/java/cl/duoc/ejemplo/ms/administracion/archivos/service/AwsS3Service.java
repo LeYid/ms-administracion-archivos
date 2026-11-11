@@ -48,30 +48,57 @@ public class AwsS3Service {
 	 * @throws S3BucketNotFoundException si el bucket no existe
 	 * @throws S3AccessDeniedException   si no hay permisos para listar objetos
 	 */
-	public List<S3ObjectDto> listObjects(String bucket) {
+	public List<S3ObjectDto> listObjects(
+                String bucket,
+                String usuarioId,
+                String fecha,
+                String ticketId) {
 
-		try {
-			log.info("Listando objetos del bucket: {}", bucket);
+        try {
+                log.info("Consultando historial del bucket: {}", bucket);
 
-			ListObjectsV2Request request = ListObjectsV2Request.builder().bucket(bucket).build();
+                ListObjectsV2Request request = ListObjectsV2Request.builder()
+                                .bucket(bucket)
+                                .build();
 
-			ListObjectsV2Response response = s3Client.listObjectsV2(request);
+                ListObjectsV2Response response = s3Client.listObjectsV2(request);
 
-			log.info("Se encontraron {} objetos en el bucket {}", response.contents().size(), bucket);
+                return response.contents().stream()
 
-			return response.contents().stream()
-					.map(obj -> new S3ObjectDto(obj.key(), obj.size(),
-							obj.lastModified() != null ? obj.lastModified().toString() : null))
-					.collect(Collectors.toList());
+                                // Filtrar por usuario
+                                .filter(obj -> usuarioId == null || usuarioId.isBlank()
+                                                || obj.key().contains("/" + usuarioId + "/"))
 
-		} catch (NoSuchBucketException e) {
-			throw new S3BucketNotFoundException(bucket, e);
-		} catch (S3Exception e) {
-			if (e.statusCode() == 403) {
-				throw new S3AccessDeniedException("listar objetos del bucket: " + bucket, e);
-			}
-			throw new S3OperationException("Error al listar objetos del bucket: " + bucket, e);
-		}
+                                // Filtrar por identificador del ticket
+                                .filter(obj -> ticketId == null || ticketId.isBlank()
+                                                || obj.key().substring(obj.key().lastIndexOf("/") + 1)
+                                                                .startsWith(ticketId + "."))
+
+                                // Filtrar por fecha de modificación
+                                .filter(obj -> fecha == null || fecha.isBlank()
+                                                || (obj.lastModified() != null
+                                                && obj.lastModified().toString().startsWith(fecha)))
+
+                                .map(obj -> new S3ObjectDto(
+                                                obj.key(),
+                                                obj.size(),
+                                                obj.lastModified() != null
+                                                                ? obj.lastModified().toString()
+                                                                : null))
+                                .collect(Collectors.toList());
+
+       			 } catch (NoSuchBucketException e) {
+                throw new S3BucketNotFoundException(bucket, e);
+
+       			 } catch (S3Exception e) {
+               	 if (e.statusCode() == 403) {
+                	        throw new S3AccessDeniedException(
+                	                        "consultar historial del bucket: " + bucket, e);
+        	        }
+	
+                	throw new S3OperationException(
+                	                "Error al consultar historial del bucket: " + bucket, e);
+        	}
 	}
 
 	/**
