@@ -24,11 +24,15 @@ public class TicketPdfService {
 
     public Path generarTicket(
             String nombre,
+	String eventoId,
             String usuarioId,
             String ticketId) throws IOException {
 
-        Path carpeta = Paths.get(efsPath);
-        Files.createDirectories(carpeta);
+        Path carpeta = Paths.get(efsPath)
+        	.resolve(eventoId)
+		.resolve(usuarioId);
+
+	Files.createDirectories(carpeta);
 
         Path archivo = carpeta.resolve(ticketId + ".pdf");
 

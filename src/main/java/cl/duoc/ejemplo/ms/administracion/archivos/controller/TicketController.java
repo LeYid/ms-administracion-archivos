@@ -22,9 +22,6 @@ public class TicketController {
     @Value("${app.s3.bucket}")
     private String bucket;
 
-    @Value("${app.s3.prefix:evento123}")
-    private String prefix;
-
     public TicketController(
             TicketPdfService ticketPdfService,
             AwsS3Service awsS3Service) {
@@ -38,20 +35,22 @@ public class TicketController {
 
         try {
             String nombre = datos.get("nombre");
+            String eventoId = datos.get("eventoId");
             String usuarioId = datos.get("usuarioId");
             String ticketId = datos.get("ticketId");
 
-            if (nombre == null || usuarioId == null || ticketId == null
-                    || nombre.isBlank() || usuarioId.isBlank()
-                    || ticketId.isBlank()) {
+            if (nombre == null || eventoId == null
+                    || usuarioId == null || ticketId == null
+                    || nombre.isBlank() || eventoId.isBlank()
+                    || usuarioId.isBlank() || ticketId.isBlank()) {
                 return ResponseEntity.badRequest()
-                        .body("Debe ingresar nombre, usuarioId y ticketId");
+                        .body("Debe ingresar nombre, eventoId, usuarioId y ticketId");
             }
 
             Path archivo = ticketPdfService.generarTicket(
-                    nombre, usuarioId, ticketId);
+                    nombre, eventoId, usuarioId, ticketId);
 
-            String key = prefix + "/" + usuarioId + "/" + ticketId + ".pdf";
+            String key = eventoId + "/" + usuarioId + "/" + ticketId + ".pdf";
 
             awsS3Service.upload(bucket, key, archivo);
 
@@ -69,37 +68,35 @@ public class TicketController {
             return ResponseEntity.internalServerError()
                     .body("Error al almacenar el ticket: " + e.getMessage());
         }
-	
-	}
+    }
+
     @PutMapping("/actualizar")
     public ResponseEntity<?> actualizarTicket(
             @RequestBody Map<String, String> datos) {
 
         try {
             String nombre = datos.get("nombre");
+            String eventoId = datos.get("eventoId");
             String usuarioId = datos.get("usuarioId");
             String ticketId = datos.get("ticketId");
 
-            if (nombre == null || usuarioId == null || ticketId == null
-                    || nombre.isBlank() || usuarioId.isBlank()
-                    || ticketId.isBlank()) {
+            if (nombre == null || eventoId == null
+                    || usuarioId == null || ticketId == null
+                    || nombre.isBlank() || eventoId.isBlank()
+                    || usuarioId.isBlank() || ticketId.isBlank()) {
                 return ResponseEntity.badRequest()
-                        .body("Debe ingresar nombre, usuarioId y ticketId");
+                        .body("Debe ingresar nombre, eventoId, usuarioId y ticketId");
             }
 
-            String key = prefix + "/" + usuarioId + "/" + ticketId + ".pdf";
+            String key = eventoId + "/" + usuarioId + "/" + ticketId + ".pdf";
 
-            // Verificar que el ticket exista en S3
             if (!awsS3Service.exists(bucket, key)) {
-                return ResponseEntity.notFound()
-                        .build();
+                return ResponseEntity.notFound().build();
             }
 
-            // Generar nuevamente el PDF con los datos actualizados
             Path archivo = ticketPdfService.generarTicket(
-                    nombre, usuarioId, ticketId);
+                    nombre, eventoId, usuarioId, ticketId);
 
-            // Sobrescribir el archivo existente en S3
             awsS3Service.upload(bucket, key, archivo);
 
             return ResponseEntity.ok(Map.of(
@@ -117,6 +114,5 @@ public class TicketController {
                     .body("Error al almacenar el ticket: " + e.getMessage());
         }
     }
-
 }
 
